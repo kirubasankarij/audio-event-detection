@@ -7,4 +7,3 @@ soundfile
 numpy
 matplotlib
 pandas
-sounddevice
