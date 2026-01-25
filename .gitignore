@@ -1,9 +1,10 @@
-# Data and models
-data/
-*.wav
+
+### Step 2: Optional `.gitignore`
+New File → `.gitignore`:
+
+```txt
+venv/
+__pycache__/
 *.npy
 *.pth
-*.pkl
-__pycache__/
-venv/
-.DS_Store
+data/
