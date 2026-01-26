@@ -1,36 +1,23 @@
 import torch
+import librosa
 import numpy as np
+
 from model import AudioCNN
-from features import extract_mfcc_file
+from data_loader import idx_to_class
 
-# ESC-50 class names from esc50.csv (target 0-49)
-# For simple demo, we will not auto-load names; adjust manually if needed.
-# Better: load esc50.csv and build mapping. Here is a quick example:
+model = AudioCNN(num_classes=3)
+model.load_state_dict(torch.load('model_3class.pth'))
+model.eval()
 
-import pandas as pd
-ESC_META = "data/ESC50/meta/esc50.csv"
-df = pd.read_csv(ESC_META)
-id_to_label = df.groupby("target")["category"].first().to_dict()
+path = input("Audio path: ") or "data/ESC50/audio/1-100032-A-0.wav"
 
-def predict_file(path, device="cpu"):
-    model = AudioCNN(num_classes=50).to(device)
-    model.load_state_dict(torch.load("audio_cnn_esc50.pth", map_location=device))
-    model.eval()
+waveform, sr = librosa.load(path, sr=22050, mono=True)
+mfcc = librosa.feature.mfcc(y=waveform, sr=sr, n_mfcc=128)
+features = torch.FloatTensor(np.mean(mfcc, axis=1)).unsqueeze(0)
 
-    mfcc = extract_mfcc_file(path)
-    x = torch.tensor(mfcc, dtype=torch.float32).unsqueeze(0).unsqueeze(0).to(device)
+with torch.no_grad():
+    probs = model(features).softmax(1)
+    conf, pred = probs.max(1)
 
-    with torch.no_grad():
-        outputs = model(x)
-        probs = torch.softmax(outputs, dim=1)
-        conf, pred = torch.max(probs, 1)
-
-    class_id = pred.item()
-    label = id_to_label.get(class_id, "unknown")
-    print(f"File: {path}")
-    print(f"Predicted class: {class_id} ({label}) with confidence {conf.item():.2f}")
-
-if __name__ == "__main__":
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    test_path = "data/ESC50/audio/" + df.iloc[0]["filename"]
-    predict_file(test_path, device=device)
+label = idx_to_class[pred.item()]
+print(f"✅ Predicted: {label} ({conf.item():.2f})")

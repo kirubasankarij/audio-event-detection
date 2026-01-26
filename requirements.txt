@@ -1,9 +1,8 @@
 torch
 torchaudio
-torchvision
-librosa
-scikit-learn
 soundfile
+pandas
+scikit-learn
 numpy
 matplotlib
-pandas
+sounddevice

@@ -1,49 +1,45 @@
 import torch
-import torch.nn as nn
-from model import AudioCNN, get_dataloaders
+from torch.utils.data import DataLoader
+from torch.optim import Adam
+from data_loader import ESC50Dataset, train_idx, val_idx
+from model import AudioCNN
+from sklearn.metrics import accuracy_score
+import numpy as np
 
-def train_model(epochs=10, lr=0.001, device="cpu"):
-    train_loader, test_loader = get_dataloaders()
-    model = AudioCNN(num_classes=50).to(device)
-    criterion = nn.CrossEntropyLoss()
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+device = torch.device('cpu')
 
-    for epoch in range(epochs):
-        model.train()
-        running_loss, correct, total = 0.0, 0, 0
+train_ds = torch.utils.data.Subset(ESC50Dataset(), train_idx)
+val_ds = torch.utils.data.Subset(ESC50Dataset(), val_idx)
+train_loader = DataLoader(train_ds, batch_size=64, shuffle=True)
+val_loader = DataLoader(val_ds, batch_size=64)
 
-        for inputs, labels in train_loader:
-            inputs, labels = inputs.to(device), labels.to(device)
-            optimizer.zero_grad()
-            outputs = model(inputs)
-            loss = criterion(outputs, labels)
-            loss.backward()
-            optimizer.step()
+model = AudioCNN(num_classes=3).to(device)
+opt = Adam(model.parameters(), lr=0.001)
+criterion = torch.nn.CrossEntropyLoss()
 
-            running_loss += loss.item() * inputs.size(0)
-            _, preds = torch.max(outputs, 1)
-            correct += (preds == labels).sum().item()
-            total += labels.size(0)
-
-        train_loss = running_loss / total
-        train_acc = correct / total
-        print(f"Epoch {epoch+1}/{epochs} - Loss: {train_loss:.4f} - Acc: {train_acc:.4f}")
-
-    # Evaluation
+print("🚀 Training 3-class model (dog / glass / other)...")
+for epoch in range(40):  # more epochs
+    model.train()
+    total_loss = 0
+    for x, y in train_loader:
+        x, y = x.to(device), y.to(device)
+        opt.zero_grad()
+        out = model(x)
+        loss = criterion(out, y)
+        loss.backward()
+        opt.step()
+        total_loss += loss.item()
+    
     model.eval()
-    correct, total = 0, 0
+    accs = []
     with torch.no_grad():
-        for inputs, labels in test_loader:
-            inputs, labels = inputs.to(device), labels.to(device)
-            outputs = model(inputs)
-            _, preds = torch.max(outputs, 1)
-            correct += (preds == labels).sum().item()
-            total += labels.size(0)
-    print(f"Test Accuracy: {correct/total:.4f}")
+        for x, y in val_loader:
+            x, y = x.to(device), y.to(device)
+            out = model(x)
+            pred = out.argmax(1)
+            accs.append(accuracy_score(y.cpu().numpy(), pred.cpu().numpy()))
+    
+    print(f"Epoch {epoch+1}/20 Loss:{total_loss/len(train_loader):.3f} ValAcc:{np.mean(accs):.3f}")
 
-    torch.save(model.state_dict(), "audio_cnn_esc50.pth")
-    print("Saved model to audio_cnn_esc50.pth")
-
-if __name__ == "__main__":
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    train_model(device=device)
+torch.save(model.state_dict(), 'model_3class.pth')
+print("✅ Saved model_3class.pth")
