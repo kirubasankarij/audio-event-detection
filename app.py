@@ -155,6 +155,9 @@ if 'confidence' not in st.session_state:
     st.session_state.confidence = 0.0
 if 'audio_buffer' not in st.session_state:
     st.session_state.audio_buffer = []
+if 'recorder_id' not in st.session_state:
+    st.session_state.recorder_id = 0
+
 
 SAMPLE_RATE = 22050
 DURATION = 2.0  
@@ -285,12 +288,13 @@ with tab1:
     
     with col1:
         st.markdown("Click the button below to start recording:")
-        # Use st.audio_input for better compatibility and built-in WAV support
+        # Use a dynamic key to allow resetting the widget
         audio_record = st.audio_input(
             "Record sounds here",
-            key='recorder',
+            key=f'recorder_{st.session_state.recorder_id}',
             label_visibility="collapsed"
         )
+
         
         if audio_record:
             # Process the recorded audio
@@ -350,7 +354,10 @@ with tab1:
             st.session_state.event_history = []
             st.session_state.current_event = None
             st.session_state.confidence = 0.0
+            # Incrementing this ID forces the audio_input widget to reset
+            st.session_state.recorder_id += 1
             st.rerun()
+
     
     st.markdown("<br>", unsafe_allow_html=True)
     
