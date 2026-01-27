@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 from datetime import datetime
 import time
 import io
+import os
 from model import AudioCNN
 from data_loader import ESC50Dataset
 
@@ -166,7 +167,8 @@ def load_model():
         idx_to_class = _ds.idx_to_class
         
         model = AudioCNN(num_classes=50)
-        state_dict = torch.load("model_50class.pth", map_location="cpu")
+        model_path = os.path.join(os.path.dirname(__file__), "model_50class.pth")
+        state_dict = torch.load(model_path, map_location="cpu")
         model.load_state_dict(state_dict)
         model.eval()
         
