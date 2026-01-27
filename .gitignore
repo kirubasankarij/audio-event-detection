@@ -6,7 +6,9 @@ New File → `.gitignore`:
 venv/
 __pycache__/
 *.npy
-*.pth
+
+# Allow the model file for deployment
+!model_50class.pth
 
 # Ignore large audio files but allow the metadata CSV
 data/ESC50/audio/
