@@ -6,8 +6,9 @@ import numpy as np
 from torch.utils.data import Dataset
 from sklearn.model_selection import train_test_split
 
-CSV_PATH = "data/ESC50/meta/esc50.csv"
-AUDIO_DIR = "data/ESC50/audio"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+CSV_PATH = os.path.join(BASE_DIR, "data", "ESC50", "meta", "esc50.csv")
+AUDIO_DIR = os.path.join(BASE_DIR, "data", "ESC50", "audio")
 
 class ESC50Dataset(Dataset):
     def __init__(self, csv_path=CSV_PATH, audio_dir=AUDIO_DIR, sr=22050, n_mfcc=128):
