@@ -1,6 +1,13 @@
 # 🎧 Real-Time Audio Event Detection
-
 A **Real-Time Audio Event Detection System** built using **Python, PyTorch, and Streamlit**. This project can detect and classify environmental sounds from **live microphone input** or **uploaded audio files**, providing confidence scores and prediction history.
+
+<img width="1911" height="1043" alt="Screenshot 2026-01-27 202429" src="https://github.com/user-attachments/assets/1e15a6e0-4e2a-43bf-ba5c-76019b6d0a3d" /> <img width="1914" height="1090" alt="Screenshot 2026-01-27 202404" src="https://github.com/user-attachments/assets/93de9075-b98a-4cdd-b5a4-ad4357d3aa0a" /><img width="1913" height="1035" alt="Screenshot 2026-01-27 202453" src="https://github.com/user-attachments/assets/9132e624-ba1d-4175-a702-200b4980e107" /><img width="1916" height="1038" alt="Screenshot 2026-01-27 202309" src="https://github.com/user-attachments/assets/57ed1e0d-870e-4d73-bd34-ae6814cf5f42" />
+
+## Output Explanation
+
+The output of the Real-Time Audio Event Detection System displays the detected sound along with its confidence level after analyzing the input audio.
+
+When the user provides an audio input (either through a live microphone or by uploading an audio file), the system processes the sound and predicts the most likely sound category.
 
 ---
 
@@ -62,7 +69,6 @@ pip install -r requirements.txt
 ```
 
 ---
-
 ## ▶️ How to Run
 
 ### Run Streamlit App
@@ -86,50 +92,18 @@ python realtime_mic.py
 Press **Ctrl + C** to stop.
 
 ---
-
-## 📸 Screenshots
-
-> 📌 **Add your screenshots below**
-
-### 1️⃣ Streamlit Home Page
-
-<!-- Add Screenshot Here -->
-
-```
-[SCREENSHOT – Streamlit Home Page]
+##  Live Demo 
+👉 Application URL:https:https://audio-event-detection.streamlit.app/
 ```
 
-**Explanation:**
-
-> Write explanation here...
+---
+```
 
 ---
 
-### 2️⃣ Audio File Upload & Analysis
-
+### You Tube Link
+👉 https://youtu.be/pfhYpYCKW-Y
 <!-- Add Screenshot Here -->
-
-```
-[SCREENSHOT – Audio Upload & Prediction]
-```
-
-**Explanation:**
-
-> Write explanation here...
-
----
-
-### 3️⃣ Real-Time Sound Detection
-
-<!-- Add Screenshot Here -->
-
-```
-[SCREENSHOT – Live Microphone Detection]
-```
-
-**Explanation:**
-
-> Write explanation here...
 
 ---
 
@@ -181,3 +155,5 @@ Top Predictions:
 ## 📜 License
 
 This project is licensed under the **MIT License**.
+
+
