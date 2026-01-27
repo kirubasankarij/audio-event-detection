@@ -284,10 +284,12 @@ with tab1:
     
     st.markdown("<br>", unsafe_allow_html=True)
     
-    col1, col2 = st.columns([3, 2])
+    st.markdown("Click the button below to start recording:")
+    
+    col1, col2 = st.columns([4, 1])
     
     with col1:
-        st.markdown("Click the button below to start recording:")
+
         # Use a dynamic key to allow resetting the widget
         audio_record = st.audio_input(
             "Record sounds here",
@@ -350,13 +352,16 @@ with tab1:
                     st.session_state.confidence = 0.0
     
     with col2:
-        if st.button("🗑️ Clear History", key="clear_btn", use_container_width=True):
+        # Add a tiny bit of padding to center the button vertically with the recorder
+        st.markdown("<div style='margin-top: 5px;'></div>", unsafe_allow_html=True)
+        if st.button("🗑️ Clear", key="clear_btn", use_container_width=True, help="Wipe history and reset recorder"):
             st.session_state.event_history = []
             st.session_state.current_event = None
             st.session_state.confidence = 0.0
             # Incrementing this ID forces the audio_input widget to reset
             st.session_state.recorder_id += 1
             st.rerun()
+
 
     
     st.markdown("<br>", unsafe_allow_html=True)
