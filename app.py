@@ -1,5 +1,4 @@
 import streamlit as st
-import sounddevice as sd
 import torch
 import numpy as np
 import librosa
@@ -11,6 +10,7 @@ import io
 import os
 from model import AudioCNN
 from data_loader import ESC50Dataset
+from streamlit_mic_recorder import mic_recorder
 
 st.set_page_config(
     page_title="Audio Event Detection",
@@ -207,19 +207,7 @@ def predict_audio(audio_data, model, idx_to_class):
         st.error(f"❌ Prediction error: {str(e)}")
         return None, 0.0, None
 
-def record_audio(duration, sample_rate):
-    """Record audio from microphone"""
-    try:
-        st.info("🎤 Recording... Please make a sound!")
-        recording = sd.rec(int(duration * sample_rate), 
-                          samplerate=sample_rate, 
-                          channels=1, 
-                          dtype='float32')
-        sd.wait()  
-        return recording.flatten()
-    except Exception as e:
-        st.error(f"❌ Recording error: {str(e)}\n\nPlease check:\n- Microphone is connected\n- Microphone permissions are granted")
-        return None
+
 
 st.markdown("# 🎵 Audio Event Detection System")
 st.markdown("### Detect sounds in real-time or analyze audio files")
@@ -242,6 +230,10 @@ with st.sidebar:
         help="How confident should the system be before showing a detection?"
     )
     
+    st.markdown("---")
+    
+
+
     st.markdown("---")
     
     st.markdown("## ℹ️ About This ")
@@ -267,13 +259,7 @@ with st.sidebar:
     
     st.markdown("---")
     
-    if st.checkbox("Show Audio Devices"):
-        try:
-            devices = sd.query_devices()
-            st.text("Available devices:")
-            st.text(str(devices))
-        except:
-            st.text("Could not query devices")
+
 
 tab1, tab2 = st.tabs(["🎤 Live Detection", "📁 Upload File"])
 
@@ -283,11 +269,10 @@ with tab1:
     st.markdown("""
     <div class="instruction-card">
         <h3>How to Use:</h3>
-        <p><span class="step-number">1</span> Click the "🎙️ Listen for Sound" button below</p>
-        <p><span class="step-number">2</span> When you see "Recording...", make a sound (talk, clap, play music, etc.)</p>
-        <p><span class="step-number">3</span> Wait 2 seconds for the recording to complete</p>
+        <p><span class="step-number">1</span> Click the "🎙️ Start Recording" button below</p>
+        <p><span class="step-number">2</span> Make the sound you want to detect</p>
+        <p><span class="step-number">3</span> Click "⏹️ Stop & Analyze" when you are finished</p>
         <p><span class="step-number">4</span> The system will show what sound it detected</p>
-        <p><span class="step-number">5</span> Click the button again to detect another sound</p>
     </div>
     """, unsafe_allow_html=True)
     
@@ -296,30 +281,39 @@ with tab1:
     col1, col2 = st.columns([3, 2])
     
     with col1:
-        if st.button("🎙️ Listen for Sound (2 seconds)", key="listen_btn", use_container_width=True):
-
-            audio_data = record_audio(DURATION, SAMPLE_RATE)
+        st.markdown("Click the button below to start recording:")
+        audio_record = mic_recorder(
+            start_prompt="🎙️ Start Recording",
+            stop_prompt="⏹️ Stop & Analyze",
+            key='recorder',
+            use_container_width=True
+        )
+        
+        if audio_record:
+            # Process the recorded audio
+            audio_bytes = audio_record['bytes']
             
-            if audio_data is not None:
-
-                with st.spinner("🔄 Analyzing audio..."):
-                    label, conf, probs = predict_audio(audio_data, model, idx_to_class)
+            with st.spinner("🔄 Analyzing audio..."):
+                # Load audio from bytes
+                audio_data, _ = librosa.load(io.BytesIO(audio_bytes), sr=SAMPLE_RATE, mono=True)
+                
+                label, conf, probs = predict_audio(audio_data, model, idx_to_class)
+                
+                if label and conf >= confidence_threshold:
+                    st.session_state.current_event = label
+                    st.session_state.confidence = conf
                     
-                    if label and conf >= confidence_threshold:
-                        st.session_state.current_event = label
-                        st.session_state.confidence = conf
-                        
-                        st.session_state.event_history.append({
-                            "Time": datetime.now().strftime("%H:%M:%S"),
-                            "Event": label,
-                            "Confidence": conf * 100
-                        })
-                        
-                        st.success(f"✅ Detected: **{label}** with {conf:.0%} confidence!")
-                    else:
-                        st.warning(" No clear sound detected. Try:\n- Speaking louder\n- Getting closer to the microphone\n- Lowering the confidence threshold in settings")
-                        st.session_state.current_event = None
-                        st.session_state.confidence = 0.0
+                    st.session_state.event_history.append({
+                        "Time": datetime.now().strftime("%H:%M:%S"),
+                        "Event": label,
+                        "Confidence": conf * 100
+                    })
+                    
+                    st.success(f"✅ Detected: **{label}** with {conf:.0%} confidence!")
+                else:
+                    st.warning(" No clear sound detected. Try:\n- Speaking louder\n- Lowering the confidence threshold in settings")
+                    st.session_state.current_event = None
+                    st.session_state.confidence = 0.0
     
     with col2:
         if st.button("🗑️ Clear History", key="clear_btn", use_container_width=True):
