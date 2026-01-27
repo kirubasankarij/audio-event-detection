@@ -1,2 +1,4 @@
 libportaudio2
 libasound2-dev
+ffmpeg
+

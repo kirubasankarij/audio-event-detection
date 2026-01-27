@@ -10,7 +10,8 @@ import io
 import os
 from model import AudioCNN
 from data_loader import ESC50Dataset
-from streamlit_mic_recorder import mic_recorder
+# from streamlit_mic_recorder import mic_recorder
+
 
 st.set_page_config(
     page_title="Audio Event Detection",
@@ -220,6 +221,8 @@ if model is None:
 
 with st.sidebar:
     st.markdown("## ⚙️ Settings")
+    st.caption("🚀 Version 1.1")
+
     
     confidence_threshold = st.slider(
         "Confidence Level",
@@ -282,22 +285,49 @@ with tab1:
     
     with col1:
         st.markdown("Click the button below to start recording:")
-        audio_record = mic_recorder(
-            start_prompt="🎙️ Start Recording",
-            stop_prompt="⏹️ Stop & Analyze",
+        # Use st.audio_input for better compatibility and built-in WAV support
+        audio_record = st.audio_input(
+            "Record sounds here",
             key='recorder',
-            use_container_width=True
+            label_visibility="collapsed"
         )
         
         if audio_record:
             # Process the recorded audio
-            audio_bytes = audio_record['bytes']
+            audio_bytes = audio_record.read()
             
-            with st.spinner("🔄 Analyzing audio..."):
-                # Load audio from bytes
-                audio_data, _ = librosa.load(io.BytesIO(audio_bytes), sr=SAMPLE_RATE, mono=True)
-                
-                label, conf, probs = predict_audio(audio_data, model, idx_to_class)
+            if not audio_bytes or len(audio_bytes) < 100:
+                st.warning("⚠️ Recorded audio is too short or empty. Please try again.")
+            else:
+                with st.spinner("🔄 Analyzing audio..."):
+                    label, conf, probs = None, 0.0, None
+                    try:
+                        import soundfile as sf
+                        # Try reading with soundfile first (fastest for WAV)
+                        audio_data, sr = sf.read(io.BytesIO(audio_bytes))
+                        
+                        if len(audio_data.shape) > 1:
+                            audio_data = np.mean(audio_data, axis=1)
+                        if sr != SAMPLE_RATE:
+                            audio_data = librosa.resample(audio_data, orig_sr=sr, target_sr=SAMPLE_RATE)
+                        
+                        label, conf, probs = predict_audio(audio_data, model, idx_to_class)
+                    except Exception as e:
+                        # Fallback to saving to a temp file and using librosa.load
+                        # This allows ffmpeg to handle the decoding if it's not a standard WAV
+                        try:
+                            import tempfile
+                            with tempfile.NamedTemporaryFile(delete=False, suffix='.wav') as tmp:
+                                tmp.write(audio_bytes)
+                                tmp_path = tmp.name
+                            
+                            audio_data, _ = librosa.load(tmp_path, sr=SAMPLE_RATE, mono=True)
+                            os.unlink(tmp_path)
+                            label, conf, probs = predict_audio(audio_data, model, idx_to_class)
+                        except Exception as e2:
+                            st.error(f"❌ Could not decode audio: {str(e2)}")
+                            st.info("💡 If you are running locally on Windows, you might need to install **ffmpeg** to handle different audio formats.")
+
                 
                 if label and conf >= confidence_threshold:
                     st.session_state.current_event = label
@@ -385,7 +415,30 @@ with tab2:
         try:
         
             audio_bytes = uploaded_file.read()
-            audio_data, sr = librosa.load(io.BytesIO(audio_bytes), sr=SAMPLE_RATE, mono=True)
+            
+            # Use soundfile first for robustness on Windows without ffmpeg
+            audio_data = None
+            try:
+                import soundfile as sf
+                audio_data, sr = sf.read(io.BytesIO(audio_bytes))
+                if len(audio_data.shape) > 1:
+                    audio_data = np.mean(audio_data, axis=1)
+                if sr != SAMPLE_RATE:
+                    audio_data = librosa.resample(audio_data, orig_sr=sr, target_sr=SAMPLE_RATE)
+            except Exception:
+                # Fallback to saving to a temp file for librosa.load
+                # This is more robust than BytesIO for librosa on many systems
+                try:
+                    import tempfile
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(uploaded_file.name)[1]) as tmp:
+                        tmp.write(audio_bytes)
+                        tmp_path = tmp.name
+                    
+                    audio_data, _ = librosa.load(tmp_path, sr=SAMPLE_RATE, mono=True)
+                    os.unlink(tmp_path)
+                except Exception as e3:
+                    st.error(f"❌ Could not process uploaded file: {str(e3)}")
+
             col1, col2 = st.columns(2)
             with col1:
                 st.metric("Duration", f"{len(audio_data) / SAMPLE_RATE:.2f} seconds")
