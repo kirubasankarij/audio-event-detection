@@ -7,4 +7,7 @@ venv/
 __pycache__/
 *.npy
 *.pth
-data/
+
+# Ignore large audio files but allow the metadata CSV
+data/ESC50/audio/
+!data/ESC50/meta/esc50.csv
