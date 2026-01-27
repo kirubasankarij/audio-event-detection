@@ -142,21 +142,34 @@ st.markdown("""
         font-weight: 600;
         margin-right: 10px;
     }
-    
     .recording-container {
-        background-color: #e3f2fd;
-        padding: 1.5rem;
+        background-color: #ffffff;
+        border: 2px solid #e0e0e0;
         border-radius: 12px;
-        border: 1px solid #bbdefb;
-        margin: 1rem 0;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        margin-bottom: 1rem;
     }
     
+    /* Specific style for the Clear button to make it red */
+    div[data-testid="stButton"] button:has(div:contains("Clear")) {
+        background-color: #ff4b4b !important;
+        color: white !important;
+        border: none !important;
+    }
+    
+    div[data-testid="stButton"] button:has(div:contains("Clear")):hover {
+        background-color: #ff3333 !important;
+        box-shadow: 0 4px 8px rgba(255, 75, 75, 0.3) !important;
+    }
+
+    /* Style for the audio input container */
     .stAudioInput {
-        background-color: white !important;
-        border-radius: 8px !important;
+        background-color: #f0f7ff;
+        border-radius: 10px;
+        padding: 5px;
     }
 </style>
-
 """, unsafe_allow_html=True)
 
 if 'is_listening' not in st.session_state:
@@ -298,12 +311,14 @@ with tab1:
     
     st.markdown("<br>", unsafe_allow_html=True)
     
-    st.markdown("Click the button below to start recording:")
-    
     st.markdown('<div class="recording-container">', unsafe_allow_html=True)
+    st.markdown("<p style='font-weight: 600; color: #34495e; margin-bottom: 10px;'>🎤 Record or Capture Sound:</p>", unsafe_allow_html=True)
+    
     col1, col2 = st.columns([4, 1])
     
     with col1:
+
+
         # Use a dynamic key to allow resetting the widget
         audio_record = st.audio_input(
             "Record sounds here",
@@ -375,7 +390,9 @@ with tab1:
             # Incrementing this ID forces the audio_input widget to reset
             st.session_state.recorder_id += 1
             st.rerun()
+
     st.markdown('</div>', unsafe_allow_html=True)
+
 
 
     
