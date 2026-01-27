@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import librosa
 import torch
@@ -5,47 +6,51 @@ import numpy as np
 from torch.utils.data import Dataset
 from sklearn.model_selection import train_test_split
 
-DOG_LABEL = 0
-GLASS_LABEL = 1
-OTHER_LABEL = 2
+CSV_PATH = "data/ESC50/meta/esc50.csv"
+AUDIO_DIR = "data/ESC50/audio"
 
 class ESC50Dataset(Dataset):
-    def __init__(self, csv_file='data/ESC50/meta/esc50.csv'):
-        self.data = pd.read_csv(csv_file)
-        # map original category to 3 classes
-        self.data['three_class_target'] = self.data['category'].apply(self._map_category)
-        self.data = self.data.sample(frac=1, random_state=42).reset_index(drop=True)
+    def __init__(self, csv_path=CSV_PATH, audio_dir=AUDIO_DIR, sr=22050, n_mfcc=128):
+        self.csv_path = csv_path
+        self.audio_dir = audio_dir
+        self.sr = sr
+        self.n_mfcc = n_mfcc
 
-    def _map_category(self, cat):
-        if cat == 'dog':
-            return DOG_LABEL
-        if cat == 'glass_breaking':
-            return GLASS_LABEL
-        return OTHER_LABEL
+        self.data = pd.read_csv(self.csv_path)
+        self.targets = self.data["target"].values
+
+        self.idx_to_class = (
+            self.data.groupby("target")["category"]
+            .first()
+            .sort_index()
+            .to_dict()
+        )
+
+        self.data = self.data.sample(frac=1, random_state=42).reset_index(drop=True)
 
     def __len__(self):
         return len(self.data)
 
     def __getitem__(self, idx):
         row = self.data.iloc[idx]
-        path = f"data/ESC50/audio/{row['filename']}"
-        waveform, sr = librosa.load(path, sr=22050, mono=True)
-        mfcc = librosa.feature.mfcc(y=waveform, sr=sr, n_mfcc=128)
-        features = torch.FloatTensor(np.mean(mfcc, axis=1)).unsqueeze(0)  # (1,128)
-        label = int(row['three_class_target'])  # 0,1,2
-        return features, torch.tensor(label)
+        filename = row["filename"]
+        label = int(row["target"])
 
-# train/val split must also use three_class_target
-df = pd.read_csv('data/ESC50/meta/esc50.csv')
-three_class = df['category'].apply(
-    lambda c: DOG_LABEL if c == 'dog' else GLASS_LABEL if c == 'glass_breaking' else OTHER_LABEL
-)
+        path = os.path.join(self.audio_dir, filename)
+
+        waveform, sr = librosa.load(path, sr=self.sr, mono=True)
+
+        mfcc = librosa.feature.mfcc(y=waveform, sr=sr, n_mfcc=self.n_mfcc)
+        feat = np.mean(mfcc, axis=1).astype(np.float32)
+
+        feat_tensor = torch.from_numpy(feat).unsqueeze(0)
+
+        return feat_tensor, torch.tensor(label, dtype=torch.long)
+
+_meta = pd.read_csv(CSV_PATH)
 train_idx, val_idx = train_test_split(
-    range(len(df)), test_size=0.2, stratify=three_class, random_state=42
+    range(len(_meta)),
+    test_size=0.2,
+    stratify=_meta["target"],
+    random_state=42,
 )
-
-idx_to_class = {
-    DOG_LABEL: 'dog',
-    GLASS_LABEL: 'glass_breaking',
-    OTHER_LABEL: 'other',
-}

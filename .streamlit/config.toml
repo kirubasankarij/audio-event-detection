@@ -1,0 +1,45 @@
+# Streamlit Configuration - Light Theme
+# Simple, clean, and user-friendly settings
+
+[theme]
+# Primary color (blue for buttons and accents)
+primaryColor = "#2196f3"
+
+# Background color (light gray)
+backgroundColor = "#f8f9fa"
+
+# Secondary background color (white for sidebar)
+secondaryBackgroundColor = "#ffffff"
+
+# Text color (dark gray for readability)
+textColor = "#2c3e50"
+
+# Font family
+font = "sans serif"
+
+[server]
+# Port number
+port = 8501
+
+# Enable CORS
+enableCORS = false
+
+# Enable XSRF protection
+enableXsrfProtection = true
+
+# Max upload size (in MB)
+maxUploadSize = 200
+
+[browser]
+# Automatically open browser on startup
+gatherUsageStats = false
+
+# Server address
+serverAddress = "localhost"
+
+[runner]
+# Automatically rerun script when file changes
+magicEnabled = true
+
+# Fast rerun
+fastReruns = true

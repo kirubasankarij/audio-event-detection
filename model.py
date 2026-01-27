@@ -10,10 +10,9 @@ class AudioCNN(nn.Module):
         self.dropout = nn.Dropout(0.3)
 
     def forward(self, x):
-        # x: (B, 1, 128) -> (B, 128)
-        x = x.view(x.size(0), -1)
+        x = x.view(x.size(0), -1)   
         x = F.relu(self.fc1(x))
         x = self.dropout(x)
         x = F.relu(self.fc2(x))
-        x = self.fc3(x)
+        x = self.fc3(x)             
         return x

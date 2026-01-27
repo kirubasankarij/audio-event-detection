@@ -2,12 +2,11 @@ import sounddevice as sd
 import numpy as np
 
 SAMPLE_RATE = 22050
-BLOCKSIZE = 22050  # 1 second
+BLOCKSIZE = 22050  
 
 def audio_callback(indata, frames, time, status):
     if status:
         print("Status:", status)
-    # Compute simple volume level
     level = float(np.linalg.norm(indata) / len(indata))
     print(f"🔊 Level: {level:.4f}")
 
@@ -22,6 +21,6 @@ with sd.InputStream(
     blocksize=BLOCKSIZE,
     callback=audio_callback,
     dtype='float32',
-    device=None  # default mic
+    device=None  
 ):
     sd.sleep(1000000)
