@@ -142,7 +142,21 @@ st.markdown("""
         font-weight: 600;
         margin-right: 10px;
     }
+    
+    .recording-container {
+        background-color: #e3f2fd;
+        padding: 1.5rem;
+        border-radius: 12px;
+        border: 1px solid #bbdefb;
+        margin: 1rem 0;
+    }
+    
+    .stAudioInput {
+        background-color: white !important;
+        border-radius: 8px !important;
+    }
 </style>
+
 """, unsafe_allow_html=True)
 
 if 'is_listening' not in st.session_state:
@@ -286,10 +300,10 @@ with tab1:
     
     st.markdown("Click the button below to start recording:")
     
+    st.markdown('<div class="recording-container">', unsafe_allow_html=True)
     col1, col2 = st.columns([4, 1])
     
     with col1:
-
         # Use a dynamic key to allow resetting the widget
         audio_record = st.audio_input(
             "Record sounds here",
@@ -361,6 +375,7 @@ with tab1:
             # Incrementing this ID forces the audio_input widget to reset
             st.session_state.recorder_id += 1
             st.rerun()
+    st.markdown('</div>', unsafe_allow_html=True)
 
 
     
